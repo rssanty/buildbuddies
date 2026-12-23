@@ -14,6 +14,7 @@
 <body>
 <main>
 <h1><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20fill%3D%22%2383e05c%22%20d%3D%22M32%204%2058%2018%2032%2032%206%2018z%22/%3E%3Cpath%20fill%3D%22%239a6b3f%22%20d%3D%22M6%2018%2032%2032v28L6%2046z%22/%3E%3Cpath%20fill%3D%22%236f4a2b%22%20d%3D%22M58%2018%2032%2032v28l26-14z%22/%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2246%22%20r%3D%2215%22%20fill%3D%22%23ffd35a%22/%3E%3Cpath%20d%3D%22M39%2046l5%205%209-10%22%20fill%3D%22none%22%20stroke%3D%22%2310201a%22%20stroke-width%3D%225%22/%3E%3C/svg%3E" alt="" style="width:1.3em;vertical-align:middle;margin-right:.3em">BuildBuddies</h1>
+<select id="idioma" aria-label="Language"></select>
 <p id="msg" role="status"></p>
 <section id="inicio">
   <div class="row"><input id="nick" placeholder="Tu usuario de Minecraft" maxlength="16"></div>
@@ -27,12 +28,30 @@
     <div class="row"><button id="copiar">Copiar</button><button id="salir">Salir</button></div>
     <div id="jugadores"></div>
     <p id="avance"></p><progress id="barra" value="0" max="1"></progress>
+    <button type="button" id="totales">Ver materiales totales</button>
     <label class="subir">Subir lista<input type="file" id="archivo" accept=".json,.txt"></label>
     <small>.json o .txt, reemplaza la actual</small>
   </aside>
-  <ul id="lista"></ul>
+  <div>
+    <form id="nuevo">
+      <div class="combo">
+        <input id="item" placeholder="Busca un item" maxlength="80" required autocomplete="off" aria-label="Nombre del item" role="combobox" aria-expanded="false" aria-controls="sugerencias" aria-autocomplete="list">
+        <div id="sugerencias" role="listbox" hidden></div>
+      </div>
+      <label class="num">Stacks<input id="stacks" type="number" min="0" max="9999" value="0"></label>
+      <label class="num">Items<input id="sueltos" type="number" min="0" max="99999" value="1"></label>
+      <button>Añadir item</button>
+    </form>
+    <p class="pista">Pon el mouse sobre un item y presiona E para ver qué necesitas.</p>
+    <ul id="lista"></ul>
+  </div>
 </section>
 </main>
-<footer id="version">v1.0.0</footer>
+<dialog id="receta" aria-labelledby="titulo">
+  <h2 id="titulo"></h2>
+  <div id="detalle"></div>
+  <form method="dialog"><button>Cerrar</button></form>
+</dialog>
+<footer id="version">v1.7.0</footer>
 </body>
 </html>

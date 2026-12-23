@@ -1,0 +1,18 @@
+{
+  "rules": {
+    "sesiones": {
+      "$code": {
+        ".read": "$code.length === 6",
+        ".write": "$code.length === 6",
+        "items": {
+          "$id": {
+            ".validate": "newData.hasChildren(['n','t']) && newData.child('n').isString() && newData.child('n').val().length <= 80 && newData.child('t').isNumber()"
+          }
+        },
+        "users": {
+          "$uid": { ".validate": "newData.isString() && newData.val().length <= 16" }
+        }
+      }
+    }
+  }
+}

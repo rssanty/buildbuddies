@@ -21,7 +21,7 @@ li{animation:pop .4s backwards}
 li label{display:flex;gap:12px;align-items:center;height:100%;padding:14px;background:var(--card);border:2px solid var(--line);border-radius:14px;cursor:pointer;transition:.2s}
 li label:hover{transform:translateY(-3px);border-color:var(--go)}
 li img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated}
-li span{flex:1;text-transform:capitalize}li small{display:block;color:var(--stone);text-transform:none}
+li span{flex:1;}li small{display:block;color:var(--stone);text-transform:none}
 li input{width:22px;height:22px;accent-color:var(--go)}
 .done label{opacity:.6;border-color:var(--go)}.done span{text-decoration:line-through}
 .nuevo label{animation:ok .5s}
@@ -36,8 +36,27 @@ aside progress{background:var(--bg)}progress::-webkit-progress-bar{background:va
 .subir input{position:absolute;opacity:0;width:1px;height:1px}
 .subir:focus-within{outline:3px solid var(--gold)}
 #lista{margin:0;align-content:start}
+#nuevo{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.combo{flex:1;min-width:180px;position:relative}#item{width:100%}
+#sugerencias{position:absolute;z-index:10;top:calc(100% + 6px);left:0;right:0;max-height:320px;overflow-y:auto;padding:6px;background:var(--card);border:2px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0008;scrollbar-color:var(--line) transparent}
+#sugerencias div{content-visibility:auto;contain-intrinsic-size:auto 48px;display:flex;gap:12px;align-items:center;padding:6px 10px;border-radius:8px;cursor:pointer}
+#sugerencias div:hover,#sugerencias [aria-selected="true"]{background:var(--line)}
+#sugerencias img{width:32px;height:32px;flex:none;object-fit:contain;image-rendering:pixelated}.num{display:flex;gap:6px;align-items:center;color:var(--stone)}.num input{width:90px}
+#lista li{position:relative}
+#lista li label{padding-right:40px}
+.quitar{position:absolute;top:6px;right:6px;padding:2px 8px;font-size:13px;box-shadow:none}
 @media(max-width:720px){#sesion{grid-template-columns:1fr}aside{position:static;max-height:none}}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.95)}}
 @keyframes ok{50%{transform:scale(1.07);box-shadow:0 0 28px var(--go)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}#version{position:fixed;right:10px;bottom:8px;font-size:12px;color:var(--stone);opacity:.8;pointer-events:none}
 body{padding-bottom:24px}
+.pista{color:var(--stone);font-size:14px;margin:0 0 10px}
+.ver{position:absolute;bottom:6px;right:6px;padding:0 8px;font-size:13px;box-shadow:none}
+#receta{width:min(520px,92vw);max-height:80vh;overflow:auto;background:var(--card);color:var(--ink);border:2px solid var(--go);border-radius:16px}
+#receta::backdrop{background:#000a}#receta h2{margin-top:0;font-size:1.2rem}
+#receta ul{display:block;margin:6px 0;padding:0}#receta ul ul{padding-left:28px;color:var(--stone)}
+#receta li{animation:none}#receta li div{display:flex;gap:10px;align-items:center;padding:4px 0}
+#receta img{width:32px;height:32px;flex:none}
+#totales{width:100%;margin-top:12px}
+.subir{margin-top:12px}
+#idioma{display:block;margin:0 auto;font:inherit;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
