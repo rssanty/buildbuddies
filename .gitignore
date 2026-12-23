@@ -2,3 +2,4 @@
 dist/
 
 src/script/config.js
+database.rules.json

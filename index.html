@@ -27,12 +27,30 @@
     <div class="row"><button id="copiar">Copiar</button><button id="salir">Salir</button></div>
     <div id="jugadores"></div>
     <p id="avance"></p><progress id="barra" value="0" max="1"></progress>
+    <button type="button" id="totales">Ver materiales totales</button>
     <label class="subir">Subir lista<input type="file" id="archivo" accept=".json,.txt"></label>
     <small>.json o .txt, reemplaza la actual</small>
   </aside>
-  <ul id="lista"></ul>
+  <div>
+    <form id="nuevo">
+      <div class="combo">
+        <input id="item" placeholder="Busca un item" maxlength="80" required autocomplete="off" aria-label="Nombre del item" role="combobox" aria-expanded="false" aria-controls="sugerencias" aria-autocomplete="list">
+        <div id="sugerencias" role="listbox" hidden></div>
+      </div>
+      <label class="num">Stacks<input id="stacks" type="number" min="0" max="9999" value="0"></label>
+      <label class="num">Items<input id="sueltos" type="number" min="0" max="99999" value="1"></label>
+      <button>Añadir item</button>
+    </form>
+    <p class="pista">Pon el mouse sobre un item y presiona E para ver qué necesitas.</p>
+    <ul id="lista"></ul>
+  </div>
 </section>
 </main>
-<footer id="version">v1.0.0</footer>
+<dialog id="receta" aria-labelledby="titulo">
+  <h2 id="titulo"></h2>
+  <div id="detalle"></div>
+  <form method="dialog"><button>Cerrar</button></form>
+</dialog>
+<footer id="version">v1.6.1</footer>
 </body>
 </html>

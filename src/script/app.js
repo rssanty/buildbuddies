@@ -7,9 +7,11 @@ if (gtmId) {
   document.head.append(tag);
 }
 
+const { receta } = await import("./recetas.js");
+const { MCMETA, VERSION } = await import("./minecraft.js");
 const $ = id => document.getElementById(id);
 const decir = t => $("msg").textContent = t;
-let db, fb, code, items = [], stop;
+let db, fb, code, porClave = {}, stop;
 
 if (firebaseConfig.databaseURL) {
   try {
@@ -38,24 +40,34 @@ const uid = crypto.randomUUID();
 let previos = null, stopUsers, stopCon;
 
 // nombres en español -> id del juego (para los iconos del .txt)
-const ids = {};
-fetch("https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.4/assets/minecraft/lang/es_es.json")
+const ids = {}, canon = {}; // canon: minúsculas -> nombre oficial
+fetch(`${MCMETA}${VERSION}-assets-json/assets/minecraft/lang/es_es.json`)
   .then(r => r.json()).then(d => {
     for (const [k, v] of Object.entries(d)) {
       const m = k.match(/^(block|item)\.minecraft\.(\w+)$/);
-      if (m) ids[v] = m[2];
+      if (m) { ids[v] = m[2]; canon[v.toLowerCase()] = v; }
     }
-    if (code) pintar({ items }, true);
+    if (document.activeElement === $("item")) sugerir();
+    if (code) pintar({ items: porClave }, true);
   }).catch(() => {});
 
 function icono(it) {
   const id = ids[it.n] || it.n.replaceAll(" ", "_");
-  const base = "https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.4/assets/minecraft/textures/";
-  const urls = [`https://mc.nerothe.com/img/1.21.4/minecraft_${id}.png`, `${base}item/${id}.png`, `${base}block/${id}.png`];
-  const img = new Image(); img.alt = "";
+  const base = `${MCMETA}${VERSION}-assets/assets/minecraft/textures/`;
+  const urls = [`https://mc.nerothe.com/img/${VERSION}/minecraft_${id}.png`, `https://mc.nerothe.com/img/1.21.4/minecraft_${id}.png`, `${base}item/${id}.png`, `${base}block/${id}.png`];
+  const img = new Image(); img.alt = ""; img.loading = "lazy";
   img.onerror = () => urls.length ? img.src = urls.shift() : img.style.visibility = "hidden";
   img.src = urls.shift();
   return img;
+}
+
+// cuántos caben en un stack, según los datos del juego
+let pilas = {};
+const tamStack = n => pilas[ids[n] || n.toLowerCase().replaceAll(" ", "_")]?.["minecraft:max_stack_size"] || 64;
+
+function cantidad({ n, t }) {
+  const s = tamStack(n);
+  return `${t} × ${n}` + (s > 1 && t > s ? ` (${Math.floor(t / s)} stacks + ${t % s})` : "");
 }
 
 function jugadores(nombres) {
@@ -80,34 +92,126 @@ function parsear(texto, nombre) {
 
 function pintar(data, animar) {
   const primera = !previos || animar;
-  items = Object.values(data?.items || {});
-  $("lista").replaceChildren(...items.map((it, i) => {
+  porClave = Object.fromEntries(Object.entries(data?.items || {}).filter(([, it]) => it?.n));
+  const items = Object.values(porClave);
+  $("lista").replaceChildren(...Object.entries(porClave).map(([k, it], i) => {
     const li = document.createElement("li"), label = document.createElement("label");
     const box = document.createElement("input"), name = document.createElement("span");
     const extra = document.createElement("small");
     li.className = it.ok ? "done" : "";
-    if (!primera) { li.style.animation = "none"; if (it.ok && !previos[i]) li.classList.add("nuevo"); }
+    if (!primera) { li.style.animation = "none"; if (it.ok && previos[k] === false) li.classList.add("nuevo"); }
     else li.style.animationDelay = i * 30 + "ms";
     box.type = "checkbox"; box.checked = !!it.ok;
-    box.onchange = () => marcar(i, box.checked);
-    name.textContent = `${it.t} × ${it.n}` + (it.t > 64 ? ` (${Math.floor(it.t / 64)} stacks + ${it.t % 64})` : "");
+    box.onchange = () => marcar(k, box.checked);
+    const quitar = document.createElement("button");
+    quitar.type = "button"; quitar.className = "quitar"; quitar.textContent = "✕";
+    quitar.setAttribute("aria-label", "Quitar " + it.n);
+    quitar.onclick = () => confirm(`¿Quitar ${it.n} de la lista?`) && borrar(k);
+    name.textContent = cantidad(it);
     extra.textContent = it.ok ? it.por || "" : "";
-    name.append(extra); label.append(icono(it), name, box); li.append(label);
+    name.append(extra); const ver = document.createElement("button");
+    ver.type = "button"; ver.className = "ver"; ver.textContent = "E";
+    ver.setAttribute("aria-label", "Ver receta de " + it.n);
+    ver.onclick = () => verReceta(it);
+    li.dataset.k = k;
+    label.append(icono(it), name, box); li.append(label, quitar, ver);
     return li;
   }));
-  previos = items.map(i => i.ok);
+  previos = Object.fromEntries(Object.entries(porClave).map(([k, it]) => [k, !!it.ok]));
   const hechos = items.filter(i => i.ok).length;
-  $("avance").textContent = items.length ? `${hechos} de ${items.length} materiales listos` : "Sube tu lista para empezar.";
+  $("avance").textContent = items.length ? `${hechos} de ${items.length} materiales listos` : "Sube una lista o añade tu primer item.";
   $("barra").value = items.length ? hechos / items.length : 0;
 }
 
-async function marcar(i, ok) {
+const fallo = () => decir("No se pudo guardar. Revisa tu conexión y las reglas de Firebase.");
+const refItem = k => fb.ref(db, `sesiones/${code}/items/${k}`);
+function guardarItems() { guardarLocal({ items: porClave }); pintar({ items: porClave }); }
+
+async function marcar(k, ok) {
   const cambio = { ok, por: nick() };
   try {
-    if (db) await fb.update(fb.ref(db, `sesiones/${code}/items/${i}`), cambio);
-    else { Object.assign(items[i], cambio); guardarLocal({ items }); pintar({ items }); }
-  } catch { decir("No se pudo guardar. Revisa tu conexión y las reglas de Firebase."); }
+    if (db) await fb.update(refItem(k), cambio);
+    else { Object.assign(porClave[k], cambio); guardarItems(); }
+  } catch { fallo(); }
 }
+
+async function borrar(k) {
+  try {
+    if (db) await fb.remove(refItem(k));
+    else { delete porClave[k]; guardarItems(); }
+  } catch { fallo(); }
+}
+
+// buscador con iconos (ignora tildes y mayúsculas)
+const simple = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+let activa = -1;
+
+function cerrar() {
+  $("sugerencias").hidden = true; activa = -1;
+  $("item").setAttribute("aria-expanded", "false");
+  $("item").removeAttribute("aria-activedescendant");
+}
+
+function elegir(n) { $("item").value = n; cerrar(); $("sueltos").select(); }
+
+function sugerir() {
+  const q = simple($("item").value.trim());
+  const nombres = Object.keys(ids)
+    .filter(n => !/(^|_)air$/.test(ids[n]) && simple(n).includes(q))
+    .sort((a, b) => simple(b).startsWith(q) - simple(a).startsWith(q) || a.localeCompare(b, "es"));
+  if (!nombres.length) return cerrar();
+  $("sugerencias").replaceChildren(...nombres.map((n, i) => {
+    const op = document.createElement("div");
+    op.id = "op" + i; op.setAttribute("role", "option"); op.dataset.n = n;
+    op.append(icono({ n }), n);
+    op.onpointerdown = e => e.preventDefault(); // no quitar el foco antes del clic
+    op.onclick = () => elegir(n);
+    return op;
+  }));
+  activa = -1;
+  $("item").removeAttribute("aria-activedescendant");
+  $("sugerencias").hidden = false; $("sugerencias").scrollTop = 0;
+  $("item").setAttribute("aria-expanded", "true");
+}
+
+$("item").oninput = $("item").onfocus = sugerir;
+$("item").onclick = () => $("sugerencias").hidden && sugerir();
+$("item").onblur = cerrar;
+$("item").onkeydown = e => {
+  const ops = [...$("sugerencias").children];
+  if ($("sugerencias").hidden) { if (e.key === "ArrowDown") sugerir(); return; }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    activa = e.key === "ArrowDown" ? (activa + 1) % ops.length : (activa <= 0 ? ops.length : activa) - 1;
+    ops.forEach((o, i) => o.setAttribute("aria-selected", i === activa));
+    ops[activa].scrollIntoView({ block: "nearest" });
+    $("item").setAttribute("aria-activedescendant", ops[activa].id);
+  } else if (e.key === "Enter" && activa >= 0) { e.preventDefault(); elegir(ops[activa].dataset.n); }
+  else if (e.key === "Escape") { e.preventDefault(); cerrar(); }
+};
+
+$("nuevo").onsubmit = async e => {
+  e.preventDefault();
+  cerrar();
+  const texto = $("item").value.trim().replace(/\s+/g, " ");
+  const n = canon[texto.toLowerCase()] || texto;
+  const t = Math.floor(Number($("stacks").value)) * tamStack(n) + Math.floor(Number($("sueltos").value));
+  if (!texto || !(t > 0)) return decir("Escribe un item y una cantidad.");
+  // si ya está en la lista, se suma la cantidad
+  const [k, it] = Object.entries(porClave).find(([, x]) => x.n.toLowerCase() === n.toLowerCase()) || [];
+  try {
+    if (db) {
+      if (k) await fb.update(refItem(k), { t: fb.increment(t), ok: false });
+      else await fb.set(fb.push(fb.ref(db, `sesiones/${code}/items`)), { n, t });
+    } else {
+      if (k) Object.assign(it, { t: it.t + t, ok: false });
+      else porClave["m" + Date.now().toString(36)] = { n, t };
+      guardarItems();
+    }
+    decir(k ? "Cantidad sumada." : "Item añadido.");
+    $("item").value = ""; $("stacks").value = 0; $("sueltos").value = 1; $("item").focus();
+  } catch { fallo(); }
+};
 
 function entrar(c) {
   code = c; previos = null;
@@ -150,12 +254,76 @@ $("archivo").onchange = async e => {
   try {
     const nuevos = parsear(await f.text(), f.name);
     if (!nuevos.length) throw 0;
+    if (Object.keys(porClave).length && !confirm("Esto reemplaza la lista actual. ¿Continuar?")) { e.target.value = ""; return; }
     if (db) await fb.set(fb.ref(db, `sesiones/${code}/items`), nuevos);
     else { guardarLocal({ items: nuevos }); pintar({ items: nuevos }); }
     decir("Lista subida.");
   } catch { decir("No pude cargar ese archivo. Usa el .json o .txt de Litematica."); }
   e.target.value = "";
 };
+
+$("version").textContent += ", Minecraft " + VERSION;
+fetch(`${MCMETA}${VERSION}-summary/item_components/data.min.json`)
+  .then(r => r.json()).then(d => { pilas = d; if (code) pintar({ items: porClave }, true); })
+  .catch(() => {});
+
+// suma los materiales base de todo lo que falta por juntar
+$("totales").onclick = async () => {
+  const faltan = Object.values(porClave).filter(it => !it.ok);
+  $("titulo").textContent = "Materiales que faltan";
+  $("detalle").textContent = faltan.length ? "Calculando…" : "No falta nada en la lista.";
+  $("receta").showModal();
+  if (!faltan.length) return;
+  const suma = {};
+  const sumar = (id, t) => suma[id] = (suma[id] || 0) + t;
+  const recorrer = partes => partes.forEach(p => p.hijos ? recorrer(p.hijos.partes) : sumar(p.id, p.cantidad));
+  try {
+    for (const it of faltan) {
+      const id = ids[canon[it.n.toLowerCase()]] || it.n.toLowerCase().replaceAll(" ", "_");
+      const r = await receta(id, it.t);
+      r ? recorrer(r.partes) : sumar(id, it.t);
+    }
+    $("detalle").replaceChildren(filas(Object.entries(suma).sort((a, b) => b[1] - a[1])
+      .map(([id, cantidad]) => ({ id, cantidad }))));
+  } catch { $("detalle").textContent = "No pude descargar las recetas. Revisa tu conexión."; }
+};
+
+// receta: mouse sobre el item + tecla E
+function filas(partes) {
+  const ul = document.createElement("ul");
+  ul.append(...partes.map(p => {
+    const li = document.createElement("li"), fila = document.createElement("div");
+    const n = Object.keys(ids).find(x => ids[x] === p.id) || p.id.replaceAll("_", " ");
+    fila.append(icono({ n }), cantidad({ n, t: p.cantidad }) + (p.varios ? " (u otro similar)" : ""));
+    li.append(fila);
+    if (p.hijos) li.append(filas(p.hijos.partes));
+    return li;
+  }));
+  return ul;
+}
+
+async function verReceta(it) {
+  $("titulo").textContent = "Para " + cantidad(it);
+  $("detalle").textContent = "Buscando receta…";
+  if (!$("receta").open) $("receta").showModal();
+  const pedido = $("titulo").textContent;
+  try {
+    const r = await receta(ids[canon[it.n.toLowerCase()]] || it.n.toLowerCase().replaceAll(" ", "_"), it.t);
+    if ($("titulo").textContent !== pedido) return;
+    if (!r) return $("detalle").textContent = "Este item no se fabrica: hay que conseguirlo en el juego.";
+    $("detalle").replaceChildren(r.fundir ? "Hay que fundir:" : "Necesitas:", filas(r.partes));
+  } catch { $("detalle").textContent = "No pude descargar las recetas. Revisa tu conexión."; }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key.toLowerCase() !== "e" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($("receta").open) return $("receta").close();
+  if (e.target.matches("input:not([type=checkbox]), textarea")) {
+    if (e.target.type !== "number") return; // no interrumpir al escribir
+  }
+  const li = document.querySelector("#lista li:hover") || document.activeElement.closest("#lista li");
+  if (li && porClave[li.dataset.k]) { e.preventDefault(); verReceta(porClave[li.dataset.k]); }
+});
 
 $("copiar").onclick = () => navigator.clipboard.writeText(code)
   .then(() => decir("Código copiado."), () => decir("No se pudo copiar."));

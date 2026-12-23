@@ -9,7 +9,7 @@ for (const linea of readFileSync(".env", "utf8").split(/\r?\n/)) {
 if (!config.databaseURL) throw new Error("Falta FIREBASE_DATABASE_URL en .env");
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist/src/script", { recursive: true });
-for (const ruta of ["index.html", "manifest.json", "src/css", "src/image", "src/script/app.js"]) {
+for (const ruta of ["index.html", "manifest.json", "src/css", "src/image", "src/script/app.js", "src/script/recetas.js", "src/script/minecraft.js"]) {
   cpSync(ruta, `dist/${ruta}`, { recursive: true });
 }
 writeFileSync("dist/src/script/config.js", `export const firebaseConfig = ${JSON.stringify(config, null, 2)};\nexport const gtmId = "${gtm}";\n`);
