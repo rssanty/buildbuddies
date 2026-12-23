@@ -15,7 +15,7 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: printf '%s' "$ENV_FILE" > .env && node build.mjs
+      - run: printf '%s' "$ENV_FILE" > .env && node ./src/script/build.mjs
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
       - uses: actions/upload-pages-artifact@v3
