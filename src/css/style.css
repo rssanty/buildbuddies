@@ -59,4 +59,6 @@ body{padding-bottom:24px}
 #receta img{width:32px;height:32px;flex:none}
 #totales{width:100%;margin-top:12px}
 .subir{margin-top:12px}
-#idioma{display:block;margin:0 auto;font:inherit;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+#idioma{position:absolute;top:14px;right:14px;font:inherit;font-size:14px;padding:6px 10px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#idioma:hover{border-color:var(--go)}
+@media(max-width:720px){main{padding-top:56px}}
